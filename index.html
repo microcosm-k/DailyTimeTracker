@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Daily Time Tracker</title>
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --text-color: #1c1c1e;
+            --btn-blue: #007AFF;
+            --color-기록: #f4cccc;
+            --color-강아지: #ffb35e;
+            --color-독서: #9fc5e8;
+            --color-공부: #c4e7b8;
+            --color-작업: #93c47d;
+            --color-다이어리: #ea9999;
+            --color-식사: #fff799;
+            --color-수면: #bea7d6;
+            --border-color: #efeff4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .container { width: 100%; max-width: 390px; }
+
+        /* ── 입력 카드 ── */
+        .input-card {
+            background: var(--card-bg);
+            padding: 24px; border-radius: 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+        }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+        .button-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn-clear {
+            background: #e5e5ea; color: #8e8e93;
+            padding: 6px 10px; border-radius: 20px;
+            font-size: 11px; border: none; font-weight: 600;
+            white-space: nowrap; cursor: pointer;
+        }
+        select, input { 
+            width: 100%; padding: 15px; margin: 8px 0;
+            border-radius: 16px; border: 1px solid var(--border-color);
+            font-size: 16px; outline: none;
+            -webkit-appearance: none; background: #f9f9f9;
+        }
+        input { border: 1px solid transparent; }
+        input:focus { border-color: var(--btn-blue); background: #fff; }
+        .btn-save {
+            width: 100%; padding: 15px; margin-top: 10px;
+            border-radius: 16px; border: none; font-size: 16px;
+            background-color: var(--btn-blue); color: white;
+            font-weight: 700; cursor: pointer;
+        }
+        .btn-save:active { transform: scale(0.97); }
+
+        /* ── 섹션 레이블 ── */
+        .section-label {
+            font-size: 12px; font-weight: 700; color: #8e8e93;
+            letter-spacing: 0.5px; text-transform: uppercase;
+            margin-bottom: 10px; padding-left: 4px;
+        }
+
+        /* ── 오늘 기록 ── */
+        .today-section { margin-bottom: 8px; }
+        .log-container { display: flex; flex-direction: column; gap: 10px; }
+        .log-item {
+            background: var(--card-bg); padding: 16px 14px;
+            border-radius: 18px; border-left: 7px solid #ccc;
+            display: flex; align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .cat-기록    { border-left-color: var(--color-기록); }
+        .cat-강아지  { border-left-color: var(--color-강아지); }
+        .cat-독서    { border-left-color: var(--color-독서); }
+        .cat-공부    { border-left-color: var(--color-공부); }
+        .cat-작업    { border-left-color: var(--color-작업); }
+        .cat-다이어리{ border-left-color: var(--color-다이어리); }
+        .cat-식사    { border-left-color: var(--color-식사); }
+        .cat-수면    { border-left-color: var(--color-수면); }
+
+        .timestamp { font-style: italic; color: #aeaeb2; font-size: 12px; margin-right: 10px; white-space: nowrap; }
+        .content { font-weight: 700; color: #000; font-size: 15px; flex-grow: 1; }
+        .btn-icon { background: none; border: none; color: #c7c7cc; font-size: 17px; cursor: pointer; padding: 4px 5px; }
+
+        /* ── 아카이브 섹션 ── */
+        .archive-section { margin-top: 26px; padding-bottom: 60px; }
+        .folder-card {
+            background: var(--card-bg); border-radius: 20px;
+            margin-bottom: 12px; overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .folder-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 15px 16px; cursor: pointer; user-select: none;
+        }
+        .folder-header:active { background: #f5f5f7; }
+        .folder-left { display: flex; align-items: center; gap: 10px; }
+        .folder-icon { font-size: 22px; }
+        .folder-date { font-size: 15px; font-weight: 700; }
+        .folder-count { font-size: 12px; color: #aeaeb2; margin-top: 1px; }
+        .folder-chevron { color: #c7c7cc; font-size: 18px; transition: transform 0.2s; display: inline-block; }
+        .folder-chevron.open { transform: rotate(90deg); }
+
+        .folder-body { border-top: 1px solid var(--border-color); padding: 10px; display: none; }
+        .folder-body.open { display: block; }
+
+        /* 툴바 */
+        .toolbar {
+            display: flex; gap: 6px; margin-bottom: 10px;
+        }
+        .tb-btn {
+            flex: 1; padding: 7px 4px; border-radius: 12px; border: none;
+            font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+        }
+        .tb-select { background: #e5e5ea; color: #555; }
+        .tb-copy   { background: #dff0ff; color: #0055bb; }
+        .tb-delall { background: #ffe5e5; color: #cc2222; }
+
+        /* 아카이브 기록 항목 */
+        .arc-item {
+            background: #f9f9f9; padding: 10px 12px;
+            border-radius: 13px; border-left: 5px solid #ccc;
+            display: flex; align-items: center;
+            margin-bottom: 7px;
+            transition: background 0.15s;
+        }
+        .arc-item.selected { background: #eef4ff; border-left-color: #007AFF !important; }
+        .arc-check {
+            width: 20px; height: 20px; border-radius: 50%;
+            border: 1.5px solid #d0d0d8; margin-right: 8px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; color: #fff; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .arc-check.on { background: #007AFF; border-color: #007AFF; }
+        .arc-item .timestamp { font-size: 11px; }
+        .arc-item .content  { font-size: 13px; }
+
+        .btn-del-row { background: none; border: none; color: #ffaaaa; font-size: 15px; cursor: pointer; padding: 3px 4px; }
+
+        /* 선택모드 액션바 */
+        .select-action {
+            display: none; gap: 6px; margin-bottom: 10px;
+        }
+        .select-action.visible { display: flex; }
+        .sa-btn {
+            flex: 1; padding: 7px 4px; border-radius: 12px; border: none;
+            font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+        }
+        .sa-cancel { background: #e5e5ea; color: #555; }
+        .sa-copy   { background: #dff0ff; color: #0055bb; }
+        .sa-del    { background: #ffe5e5; color: #cc2222; }
+
+        /* 복사 피드백 */
+        .btn-copied { background: #c4e7b8 !important; color: #2d6a1f !important; }
+
+        .empty-msg { text-align: center; color: #aeaeb2; padding: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- 입력 카드 -->
+    <div class="input-card">
+        <div class="header-row">
+            <h2>오늘의 기록 ♥️</h2>
+            <div class="button-group">
+                <button class="btn-clear" onclick="archiveToday()">오늘 폴더로</button>
+                <button class="btn-clear" onclick="clearAllData()">전체 삭제</button>
+            </div>
+        </div>
+        <select id="category">
+            <option value="기록">📋 기록</option>
+            <option value="강아지">🐶 강아지</option>
+            <option value="독서">📚 독서</option>
+            <option value="공부">📖 공부</option>
+            <option value="작업">🎨 작업</option>
+            <option value="다이어리">📝 다이어리</option>
+            <option value="식사">🍽️ 식사</option>
+            <option value="수면">🌙 수면</option>
+        </select>
+        <input type="text" id="memo" placeholder="무엇을 하고 있나요?" autocomplete="off"
+            onkeydown="if(event.key==='Enter') saveLog()">
+        <button class="btn-save" id="saveBtn" onclick="saveLog()">기록하기</button>
+    </div>
+
+    <!-- 오늘 기록 -->
+    <div class="today-section">
+        <div class="section-label">오늘</div>
+        <div class="log-container" id="todayLog"></div>
+    </div>
+
+    <!-- 날짜별 아카이브 -->
+    <div class="archive-section" id="archiveSection"></div>
+</div>
+
+<script>
+    /* ─── 상태 ─── */
+    let editIndex    = null;   // 오늘 기록 수정 인덱스
+    let editArchive  = null;   // { dateKey, index } 아카이브 수정 정보
+    const TODAY_KEY   = 'timeTrackerLogs';
+    const ARCHIVE_KEY = 'timeTrackerArchive';
+
+    /* ─── 날짜 유틸 ─── */
+    function getTodayPrefix() {
+        const n = new Date();
+        return `${String(n.getFullYear()).slice(-2)}.${pad(n.getMonth()+1)}.${pad(n.getDate())}`;
+    }
+    function pad(n) { return String(n).padStart(2,'0'); }
+    function formatTime(d) {
+        const yy = String(d.getFullYear()).slice(-2);
+        const mm = pad(d.getMonth()+1), dd = pad(d.getDate());
+        let h = d.getHours();
+        const ampm = h >= 12 ? 'pm' : 'am';
+        const dh = String(h % 12 || 12).padStart(2,'0');
+        return `${yy}.${mm}.${dd}. ${dh}:${pad(d.getMinutes())}${ampm}`;
+    }
+    function dateKeyToLabel(key) {
+        const p = key.split('.');
+        return p.length === 3 ? `20${p[0]}년 ${p[1]}월 ${p[2]}일` : key;
+    }
+
+    /* ─── 스토리지 ─── */
+    function getLogs()      { return JSON.parse(localStorage.getItem(TODAY_KEY))   || []; }
+    function saveLogs(l)    { localStorage.setItem(TODAY_KEY,   JSON.stringify(l)); }
+    function getArchive()   { return JSON.parse(localStorage.getItem(ARCHIVE_KEY)) || {}; }
+    function saveArchive(a) { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(a)); }
+
+    /* ─── 자동 아카이브 (앱 열 때) ─── */
+    function autoArchivePast() {
+        const today = getTodayPrefix();
+        let logs = getLogs();
+        const past  = logs.filter(l => !l.timeString.startsWith(today));
+        const todayL = logs.filter(l =>  l.timeString.startsWith(today));
+        if (!past.length) return;
+        let arch = getArchive();
+        past.forEach(log => {
+            const key = log.timeString.substring(0, 8);
+            if (!arch[key]) arch[key] = [];
+            arch[key].push(log);
+        });
+        saveArchive(arch);
+        saveLogs(todayL);
+    }
+
+    /* ─── 수동 폴더로 ─── */
+    function archiveToday() {
+        const today = getTodayPrefix();
+        let logs = getLogs();
+        if (!logs.length) { alert('오늘 기록이 없어요!'); return; }
+        if (!confirm(`오늘(${today}) 기록을 폴더로 보낼까요?`)) return;
+        let arch = getArchive();
+        if (!arch[today]) arch[today] = [];
+        arch[today] = [...arch[today], ...logs];
+        saveArchive(arch);
+        saveLogs([]);
+        renderAll();
+    }
+
+    /* ─── 기록 저장 / 수정 ─── */
+    function saveLog() {
+        const category = document.getElementById('category').value;
+        const memo     = document.getElementById('memo').value.trim();
+        if (!memo) return;
+
+        if (editArchive !== null) {
+            /* 아카이브 항목 수정 */
+            let arch = getArchive();
+            arch[editArchive.dateKey][editArchive.index].category = category;
+            arch[editArchive.dateKey][editArchive.index].memo     = memo;
+            saveArchive(arch);
+            editArchive = null;
+        } else if (editIndex !== null) {
+            /* 오늘 항목 수정 */
+            let logs = getLogs();
+            logs[editIndex].category = category;
+            logs[editIndex].memo     = memo;
+            saveLogs(logs);
+            editIndex = null;
+        } else {
+            /* 새 기록 */
+            let logs = getLogs();
+            logs.push({ category, timeString: formatTime(new Date()), memo });
+            saveLogs(logs);
+        }
+
+        document.getElementById('saveBtn').innerText = '기록하기';
+        document.getElementById('saveBtn').style.backgroundColor = 'var(--btn-blue)';
+        document.getElementById('memo').value = '';
+        document.activeElement.blur();
+        renderAll();
+    }
+
+    function startEdit(category, memo, isTodayIndex, archKey, archIdx) {
+        document.getElementById('category').value = category;
+        document.getElementById('memo').value     = memo;
+        document.getElementById('memo').focus();
+        const btn = document.getElementById('saveBtn');
+        btn.innerText = '수정 완료하기';
+        btn.style.backgroundColor = '#5856D6';
+        if (isTodayIndex !== null) {
+            editIndex = isTodayIndex; editArchive = null;
+        } else {
+            editArchive = { dateKey: archKey, index: archIdx }; editIndex = null;
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ─── 오늘 기록 삭제 ─── */
+    function deleteToday(index) {
+        let logs = getLogs();
+        logs.splice(index, 1);
+        saveLogs(logs);
+        renderAll();
+    }
+
+    /* ─── 전체 삭제 ─── */
+    function clearAllData() {
+        if (!confirm('오늘 기록과 모든 폴더를 전부 삭제할까요?')) return;
+        localStorage.removeItem(TODAY_KEY);
+        localStorage.removeItem(ARCHIVE_KEY);
+        renderAll();
+    }
+
+    /* ─── 오늘 기록 렌더 ─── */
+    function renderToday() {
+        const el   = document.getElementById('todayLog');
+        const logs = getLogs();
+        el.innerHTML = '';
+        if (!logs.length) {
+            el.innerHTML = '<div class="empty-msg">아직 오늘의 기록이 없어요 🌱</div>';
+            return;
+        }
+        logs.forEach((log, i) => {
+            const div = document.createElement('div');
+            div.className = `log-item cat-${log.category}`;
+            div.innerHTML = `
+                <span class="timestamp">${log.timeString}</span>
+                <span class="content">${esc(log.memo)}</span>
+                <button class="btn-icon" onclick="startEdit('${esc(log.category)}','${esc(log.memo)}',${i},null,null)" title="수정">✎</button>
+                <button class="btn-icon" style="color:#ffaaaa" onclick="deleteToday(${i})" title="삭제">✕</button>
+            `;
+            el.appendChild(div);
+        });
+    }
+
+    /* ─── 아카이브 렌더 ─── */
+    function renderArchive() {
+        const sec  = document.getElementById('archiveSection');
+        const arch = getArchive();
+        const dates = Object.keys(arch).sort().reverse();
+        sec.innerHTML = '';
+        if (!dates.length) return;
+
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label'; lbl.textContent = '지난 기록';
+        sec.appendChild(lbl);
+
+        dates.forEach(dateKey => {
+            const logs = arch[dateKey];
+            const card = document.createElement('div');
+            card.className = 'folder-card';
+            card.id = `folder-${dateKey}`;
+
+            card.innerHTML = `
+                <div class="folder-header" onclick="toggleFolder('${dateKey}')">
+                    <div class="folder-left">
+                        <span class="folder-icon" id="ficon-${dateKey}">📁</span>
+                        <div>
+                            <div class="folder-date">${dateKeyToLabel(dateKey)}</div>
+                            <div class="folder-count" id="fcount-${dateKey}">${logs.length}개의 기록</div>
+                        </div>
+                    </div>
+                    <span class="folder-chevron" id="fchev-${dateKey}">›</span>
+                </div>
+                <div class="folder-body" id="fbody-${dateKey}">
+                    ${buildFolderBody(dateKey, logs)}
+                </div>
+            `;
+            sec.appendChild(card);
+        });
+    }
+
+    function buildFolderBody(dateKey, logs) {
+        const items = logs.map((log, i) => `
+            <div class="arc-item cat-${log.category}" id="aitem-${dateKey}-${i}">
+                <div class="arc-check" id="achk-${dateKey}-${i}" onclick="toggleCheck('${dateKey}',${i})"></div>
+                <span class="timestamp">${log.timeString}</span>
+                <span class="content">${esc(log.memo)}</span>
+                <button class="btn-icon" style="font-size:15px" onclick="startEdit('${esc(log.category)}','${esc(log.memo)}',null,'${dateKey}',${i})" title="수정">✎</button>
+                <button class="btn-del-row" onclick="deleteArcRow('${dateKey}',${i})" title="삭제">✕</button>
+            </div>
+        `).join('');
+
+        return `
+            <div class="toolbar" id="toolbar-${dateKey}">
+                <button class="tb-btn tb-select" id="tbsel-${dateKey}" onclick="toggleSelectMode('${dateKey}')">✔️ 선택모드</button>
+                <button class="tb-btn tb-copy"   onclick="copyFolder('${dateKey}',this)">📋 복사</button>
+                <button class="tb-btn tb-delall" onclick="deleteFolder('${dateKey}')">🗑 전체삭제</button>
+            </div>
+            <div class="select-action" id="selact-${dateKey}">
+                <button class="sa-btn sa-cancel" onclick="cancelSelect('${dateKey}')">취소</button>
+                <button class="sa-btn sa-copy"   onclick="copySelected('${dateKey}',this)">📋 선택복사</button>
+                <button class="sa-btn sa-del"    onclick="deleteSelected('${dateKey}')">🗑 선택삭제</button>
+            </div>
+            <div id="arclist-${dateKey}">${items}</div>
+        `;
+    }
+
+    /* ─── 폴더 열기/닫기 ─── */
+    function toggleFolder(dateKey) {
+        const body  = document.getElementById(`fbody-${dateKey}`);
+        const chev  = document.getElementById(`fchev-${dateKey}`);
+        const icon  = document.getElementById(`ficon-${dateKey}`);
+        const open  = body.classList.contains('open');
+        if (open) {
+            body.classList.remove('open');
+            chev.classList.remove('open');
+            icon.textContent = '📁';
+        } else {
+            body.classList.add('open');
+            chev.classList.add('open');
+            icon.textContent = '📂';
+        }
+    }
+
+    /* ─── 선택 모드 ─── */
+    let selectModes = {}; // dateKey → bool
+
+    function toggleSelectMode(dateKey) {
+        selectModes[dateKey] = !selectModes[dateKey];
+        const on = selectModes[dateKey];
+        document.getElementById(`toolbar-${dateKey}`).style.display = on ? 'none' : 'flex';
+        const sa = document.getElementById(`selact-${dateKey}`);
+        sa.classList.toggle('visible', on);
+        // 체크박스 리셋
+        if (!on) clearChecks(dateKey);
+    }
+
+    function cancelSelect(dateKey) {
+        selectModes[dateKey] = false;
+        document.getElementById(`toolbar-${dateKey}`).style.display = 'flex';
+        document.getElementById(`selact-${dateKey}`).classList.remove('visible');
+        clearChecks(dateKey);
+    }
+
+    function clearChecks(dateKey) {
+        const arch = getArchive();
+        const logs = arch[dateKey] || [];
+        logs.forEach((_, i) => {
+            const chk  = document.getElementById(`achk-${dateKey}-${i}`);
+            const item = document.getElementById(`aitem-${dateKey}-${i}`);
+            if (chk)  { chk.classList.remove('on'); chk.textContent = ''; }
+            if (item) item.classList.remove('selected');
+        });
+    }
+
+    function toggleCheck(dateKey, i) {
+        const chk  = document.getElementById(`achk-${dateKey}-${i}`);
+        const item = document.getElementById(`aitem-${dateKey}-${i}`);
+        if (!chk) return;
+        const on = chk.classList.toggle('on');
+        chk.textContent = on ? '✓' : '';
+        item.classList.toggle('selected', on);
+    }
+
+    function getCheckedIndices(dateKey) {
+        const arch = getArchive();
+        const logs = arch[dateKey] || [];
+        return logs.map((_, i) => {
+            const chk = document.getElementById(`achk-${dateKey}-${i}`);
+            return (chk && chk.classList.contains('on')) ? i : -1;
+        }).filter(i => i >= 0);
+    }
+
+    /* ─── 아카이브 삭제 ─── */
+    function deleteArcRow(dateKey, index) {
+        let arch = getArchive();
+        arch[dateKey].splice(index, 1);
+        if (!arch[dateKey].length) delete arch[dateKey];
+        saveArchive(arch);
+        renderArchive();
+    }
+
+    function deleteSelected(dateKey) {
+        const indices = getCheckedIndices(dateKey);
+        if (!indices.length) { alert('선택된 항목이 없어요.'); return; }
+        if (!confirm(`선택한 ${indices.length}개를 삭제할까요?`)) return;
+        let arch = getArchive();
+        arch[dateKey] = arch[dateKey].filter((_, i) => !indices.includes(i));
+        if (!arch[dateKey].length) delete arch[dateKey];
+        saveArchive(arch);
+        renderArchive();
+    }
+
+    function deleteFolder(dateKey) {
+        if (!confirm(`${dateKeyToLabel(dateKey)} 기록을 전부 삭제할까요?`)) return;
+        let arch = getArchive();
+        delete arch[dateKey];
+        saveArchive(arch);
+        renderArchive();
+    }
+
+    /* ─── 복사 ─── */
+    function copyFolder(dateKey, btn) {
+        const arch = getArchive();
+        const logs = arch[dateKey] || [];
+        const text = `📅 ${dateKeyToLabel(dateKey)}\n\n` +
+            logs.map(l => `${l.timeString}  [${l.category}]  ${l.memo}`).join('\n');
+        doCopy(text, btn, '📋 복사', '✅ 복사됨');
+    }
+
+    function copySelected(dateKey, btn) {
+        const indices = getCheckedIndices(dateKey);
+        if (!indices.length) { alert('선택된 항목이 없어요.'); return; }
+        const arch = getArchive();
+        const logs = arch[dateKey] || [];
+        const text = `📅 ${dateKeyToLabel(dateKey)}\n\n` +
+            indices.map(i => `${logs[i].timeString}  [${logs[i].category}]  ${logs[i].memo}`).join('\n');
+        doCopy(text, btn, '📋 선택복사', '✅ 복사됨');
+    }
+
+    function doCopy(text, btn, orig, done) {
+        const finish = () => {
+            btn.textContent = done;
+            btn.classList.add('btn-copied');
+            setTimeout(() => { btn.textContent = orig; btn.classList.remove('btn-copied'); }, 2000);
+        };
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(finish).catch(fallback);
+        } else { fallback(); }
+        function fallback() {
+            const ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta);
+            ta.select(); document.execCommand('copy');
+            document.body.removeChild(ta); finish();
+        }
+    }
+
+    /* ─── 유틸 ─── */
+    function esc(t) {
+        return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function renderAll() { renderToday(); renderArchive(); }
+
+    /* ─── 초기화 ─── */
+    window.onload = function () {
+        autoArchivePast();
+        renderAll();
+    };
+</script>
+</body>
+</html>
